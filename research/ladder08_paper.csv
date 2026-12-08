@@ -1,3 +1,5 @@
 date,pair,call,call_price,first_leg,fills,stop_hit,pips_avg,close_1200,dir_right,t13_tag,note
 2026-12-07,GBP/USD,BUY,1.29939,"low 07:00, high 07:15",1,no,1.4,1.2998,yes,,tz shift -11h
 2026-12-07,EUR/USD,SELL,1.0827,"low 07:45, high 07:15",3,yes,-20.0,1.08694,no,,tz shift -11h
+2026-12-08,GBP/USD,SELL,1.2996,"low 07:50, high 07:25",2,no,7.7,1.29884,yes,inside Mon range / later: down,tz shift -11h
+2026-12-08,EUR/USD,SELL,1.08625,"low 07:55, high 07:25",1,no,6.9,1.08417,yes,inside Mon range / later: down,tz shift -11h
