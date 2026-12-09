@@ -1,0 +1,3 @@
+date,pair,fvg1_time,side,gap_near,gap_far,raid_pips,raid_level,dxy_fvg1_time,dxy_side,dxy_agrees,signal,place_time,entry,stop,target,risk_pips,filled,fill_time,outcome,pips_net,note
+2026-12-09,GU,07:15,BUY,1.30173,1.30129,-2.1,Asia low,07:15,DOWN,True,False,,,,,9.0,,,,,
+2026-12-09,EU,09:45,BUY,1.08694,1.08684,-2.0,Asia low,07:15,DOWN,True,False,,,,,7.3,,,,,
