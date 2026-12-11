@@ -5,7 +5,7 @@ The pages on the website are fixed shells. Each one reads <desk>/latest.json fro
 opens. This script builds that file from what the engines already write, then commits and pushes it.
 No pandas needed. Prices come only from the engine's own files: nothing here invents a level.
 
-Meridian 1, after each slot (06:40, 10:00, 12:00, 16:00):
+Meridian 1, after each slot (from 14 Dec 2026: 06:40, 08:00, 12:00, 13:45, 16:00; add --call-time 08:00 --ny-time 13:45):
   python3 tools/site_publish.py m1 --page <feed.py html> --m5 GU5.txt --h1 GU1h.txt --d1 GUD.txt \
       --card main_card_0640.json [--card10 card_1000.json] [--ny ny_main_card.json] --now 06:40 --push
 Meridian 2, after each slot:
@@ -160,7 +160,7 @@ def first_touch(b15, price, after, until=None):
     return None
 
 # ---------------------------------------------------------------- Meridian 1
-def m1_views(cards, b15, now):
+def m1_views(cards, b15, now, call_t='10:00', ny_t='12:05'):
     levels, views = [], []
     def lv(pref, card):
         ids = []
@@ -190,15 +190,15 @@ def m1_views(cards, b15, now):
     if c0:
         views.append({'label': '06:40 plan', 'upto': prev_slot('06:40'), 'show': lv('a', c0), 'path': path(c0),
                       'cap': cap(c0, 'How it should play.')})
-    if c10 and now >= '10:00':
-        views.append({'label': '10:00 call', 'upto': prev_slot('10:00'), 'show': lv('b', c10), 'path': path(c10),
-                      'cap': cap(c10, 'The 10:00 call.')})
+    if c10 and now >= call_t:
+        views.append({'label': f'{call_t} call', 'upto': prev_slot(call_t), 'show': lv('b', c10), 'path': path(c10),
+                      'cap': cap(c10, f'The {call_t} call.')})
     if now >= '12:00' and (c0 or c10):
         note = ' '.join(esc(c.get('review_note')) for c in (c0, c10) if c and c.get('review_note'))
         views.append({'label': 'London review', 'upto': min(prev_slot('12:00'), b15[-1][0]),
                       'show': (views[-1]['show'] if views else []), 'cap': '<b>London review.</b> ' + (note or 'See the review post below.')})
-    if cny and now >= '12:00':
-        views.append({'label': '12:05 NY plan', 'upto': min(prev_slot('12:05'), b15[-1][0]), 'show': lv('n', cny), 'path': path(cny),
+    if cny and now >= min(ny_t, '12:00'):
+        views.append({'label': f'{ny_t} NY plan', 'upto': min(prev_slot(ny_t), b15[-1][0]), 'show': lv('n', cny), 'path': path(cny),
                       'cap': cap(cny, 'The New York plan.')})
     if cny and now >= '16:00':
         views.append({'label': 'How it played', 'upto': b15[-1][0], 'show': [i for i in views[-1]['show']],
@@ -364,6 +364,8 @@ def main():
     ap.add_argument('--ahead', type=float, default=11.0)
     ap.add_argument('--date'); ap.add_argument('--now', required=True)
     ap.add_argument('--page'); ap.add_argument('--card'); ap.add_argument('--card10'); ap.add_argument('--ny')
+    ap.add_argument('--call-time', default='10:00', help='M1: UK time of the London call held in --card10 (08:00 from 14 Dec 2026)')
+    ap.add_argument('--ny-time', default='12:05', help='M1: UK time of the NY brief/call (13:45 from 14 Dec 2026)')
     ap.add_argument('--m2json'); ap.add_argument('--slot'); ap.add_argument('--note', default='')
     ap.add_argument('--result', help='M1: the day\'s pips for the week strip, e.g. "+10.2" or "0 · no fill"')
     ap.add_argument('--push', action='store_true'); ap.add_argument('--dry', action='store_true')
@@ -398,7 +400,7 @@ def main():
         if not (c0 or c10 or cny): raise SystemExit('PUBLISH FAILED: no card file found')
         pair = (cny or c10 or c0).get('pair', '')          # the chart follows the newest call's pair
         c0, c10, cny = [c if c and c.get('pair', pair) == pair else None for c in (c0, c10, cny)]
-        levels, views = m1_views((c0, c10, cny), b15, A.now)
+        levels, views = m1_views((c0, c10, cny), b15, A.now, A.call_time, A.ny_time)
         if not views: raise SystemExit('PUBLISH FAILED: no chart view could be built from the cards')
         tracker, sub, feed = m1_page_parts(A.page, keep=True)
         feed, nmedia = host_media(feed, A.page, day, 'm1') if (A.push and not A.dry) else (feed, 0)
