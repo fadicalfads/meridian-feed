@@ -3,3 +3,5 @@ date,pair,fvg1_time,side,gap_near,gap_far,raid_pips,raid_level,dxy_fvg1_time,dxy
 2026-12-09,EU,09:45,BUY,1.08694,1.08684,-2.0,Asia low,07:15,DOWN,True,False,,,,,7.3,,,,,
 2026-12-10,GU,07:45,SELL,1.30169,1.30254,-9.6,Asia high,07:30,UP,True,False,,,,,19.6,,,,,
 2026-12-10,EU,07:30,SELL,1.08679,1.08687,-4.7,Asia high,07:30,UP,True,False,,,,,8.8,,,,,
+2026-12-11,GU,07:00,BUY,1.29251,1.29234,-5.6,prev-day low,07:00,DOWN,True,False,,,,,17.6,,,,,
+2026-12-11,EU,07:00,BUY,1.07898,1.07896,-16.2,Asia low,07:00,DOWN,True,False,,,,,13.8,,,,,
