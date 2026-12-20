@@ -280,6 +280,13 @@ fetch(FEED + '?t=' + Math.floor(Date.now() / 60000), {cache:'no-store'}).then(r 
   fill(0, '.mast p', J.sub); fill(0, '.tracker .tk-head', null);
   const tr = document.querySelector('.tracker'); if(tr && J.tracker){ tr.querySelector('.tk-row') ? tr.querySelector('.tk-row').outerHTML = J.tracker : tr.insertAdjacentHTML('beforeend', J.tracker); }
   fill(0, '.feed', J.feed); fill(0, '.week', null);
+  /* repair posts whose body closed early: move stray blocks back into the post body, regroup reading-level notes */
+  document.querySelectorAll('.feed article.post').forEach(a => {
+    const body = a.querySelector(':scope > .body'); if(!body) return;
+    [...a.children].filter(c => c !== body && !c.classList.contains('time')).forEach(c => body.appendChild(c));
+    const loose = [...body.querySelectorAll(':scope > .nt')];
+    if(loose.length){ const w = document.createElement('div'); w.className = 'notes'; loose[0].before(w); loose.forEach(n => w.appendChild(n)); }
+  });
   if(J.week) document.querySelector('.gl').insertAdjacentHTML('beforebegin', J.week);
   fill(0, 'footer span', J.date + ' · prices from Twelve Data, UK time. Charts and the replay are drawn in your browser from a few kilobytes of price data.');
   start(J.chart);
