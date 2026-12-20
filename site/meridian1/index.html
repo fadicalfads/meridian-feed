@@ -421,5 +421,30 @@ drawKey();
 
 }
 </script>
+<div id="lb" hidden role="dialog" aria-modal="true" aria-label="Chart"><img alt=""><button type="button" class="x" aria-label="Close">Close ✕</button><button type="button" class="nv pv" aria-label="Previous chart">‹</button><button type="button" class="nv nx" aria-label="Next chart">›</button><span class="lbc"></span></div>
+<style>
+#lb{cursor:zoom-out;touch-action:pan-y}
+#lb img{box-shadow:0 20px 60px rgba(0,0,0,.6);cursor:default}
+#lb .nv{top:50%;transform:translateY(-50%);right:auto;font-size:26px;line-height:1;padding:10px 14px;background:rgba(24,18,49,.85)}
+#lb .pv{left:calc(10px + env(safe-area-inset-left,0px))} #lb .nx{left:auto;right:calc(10px + env(safe-area-inset-right,0px))}
+#lb .lbc{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font:600 12px var(--mono);letter-spacing:.06em;color:var(--mute)}
+#lb[data-one] .nv{display:none}
+.gallery a{cursor:zoom-in}
+</style>
+<script>
+(function(){
+  const lb=document.getElementById('lb'), im=lb.querySelector('img'), cap=lb.querySelector('.lbc');
+  let set=[], i=0, x0=null;
+  function show(){ const a=set[i]; im.src=a.href; im.alt=a.textContent.trim(); cap.textContent=a.textContent.trim()+(set.length>1?'  ·  '+(i+1)+' / '+set.length:''); }
+  function open(a){ set=[...a.closest('.gallery').querySelectorAll('a')]; i=set.indexOf(a); lb.toggleAttribute('data-one', set.length<2); show(); lb.hidden=false; document.body.style.overflow='hidden'; lb.querySelector('.x').focus(); }
+  function close(){ lb.hidden=true; im.removeAttribute('src'); document.body.style.overflow=''; }
+  function go(d){ i=(i+d+set.length)%set.length; show(); }
+  document.addEventListener('click', e=>{ const a=e.target.closest('.gallery a'); if(!a) return; e.preventDefault(); open(a); });
+  lb.addEventListener('click', e=>{ if(e.target.closest('.pv')) return go(-1); if(e.target.closest('.nx')) return go(1); if(e.target===im) return; close(); });
+  document.addEventListener('keydown', e=>{ if(lb.hidden) return; if(e.key==='Escape') close(); else if(e.key==='ArrowLeft') go(-1); else if(e.key==='ArrowRight') go(1); });
+  lb.addEventListener('touchstart', e=>{ x0=e.touches[0].clientX; }, {passive:true});
+  lb.addEventListener('touchend', e=>{ if(x0===null) return; const dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>50 && set.length>1) go(dx<0?1:-1); });
+})();
+</script>
 </body>
 </html>
