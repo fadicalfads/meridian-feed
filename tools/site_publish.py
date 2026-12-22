@@ -11,6 +11,7 @@ Meridian 1, after each slot (from 14 Dec 2026: 06:40, 08:00, 12:00, 13:45, 16:00
 Meridian 2, after each slot:
   python3 tools/site_publish.py m2 --m5 GU5.txt --h1 GU1h.txt --d1 GUD.txt --m2json gu.json \
       --slot 06:40|10:00|12:00 [--note "two sentences"] --now 10:00 --push
+  --no-chart (from 23 Dec 2026): the 07:30 map, the waiting line and a day with no London call. No chart, image, level or bias is shown.
 Common: --ahead 11 (hours the Twelve Data stamps run ahead of UK time; check the engine's own clock line)
         --date YYYY-MM-DD (default: today, UK)   --result "+10.2" (M1 16:00: the day's pips for the week strip)
 Exit code 0 = published. Anything else prints PUBLISH FAILED and the reason.
@@ -367,6 +368,7 @@ def main():
     ap.add_argument('--call-time', default='10:00', help='M1: UK time of the London call held in --card10 (08:00 from 14 Dec 2026)')
     ap.add_argument('--ny-time', default='12:05', help='M1: UK time of the NY brief/call (13:45 from 14 Dec 2026)')
     ap.add_argument('--m2json'); ap.add_argument('--slot'); ap.add_argument('--note', default='')
+    ap.add_argument('--no-chart', action='store_true', help='M1: text only, before a call exists: hides the chart block and sends no levels, arrays or OTE')
     ap.add_argument('--result', help='M1: the day\'s pips for the week strip, e.g. "+10.2" or "0 · no fill"')
     ap.add_argument('--push', action='store_true'); ap.add_argument('--dry', action='store_true')
     A = ap.parse_args()
@@ -397,15 +399,18 @@ def main():
     if A.desk == 'm1':
         load = lambda p: json.load(open(p)) if p and os.path.exists(p) else None
         c0, c10, cny = load(A.card), load(A.card10), load(A.ny)
-        if not (c0 or c10 or cny): raise SystemExit('PUBLISH FAILED: no card file found')
-        pair = (cny or c10 or c0).get('pair', '')          # the chart follows the newest call's pair
+        if A.no_chart: c0 = c10 = cny = None
+        elif not (c0 or c10 or cny): raise SystemExit('PUBLISH FAILED: no card file found (before a call exists use --no-chart)')
+        pair = (cny or c10 or c0 or {}).get('pair', '')          # the chart follows the newest call's pair
         c0, c10, cny = [c if c and c.get('pair', pair) == pair else None for c in (c0, c10, cny)]
         levels, views = m1_views((c0, c10, cny), b15, A.now, A.call_time, A.ny_time)
+        if A.no_chart:                                    # the page script needs one view; the block that holds it stays hidden
+            levels, views, arrays, off = [], [{'label': A.now, 'upto': b15[-1][0], 'show': [], 'cap': ''}], [], {}
         if not views: raise SystemExit('PUBLISH FAILED: no chart view could be built from the cards')
         tracker, sub, feed = m1_page_parts(A.page, keep=True)
         feed, nmedia = host_media(feed, A.page, day, 'm1') if (A.push and not A.dry) else (feed, 0)
         if nmedia: print(f'media: {nmedia} files on the media branch')
-        else: tracker, sub, feed = m1_page_parts(A.page)          # no media: the browser-drawn chart as before
+        elif not A.no_chart: tracker, sub, feed = m1_page_parts(A.page)          # no media: the browser-drawn chart as before
         until = '16:00'; zones.append(['13:30', '16:00', '#22c55e', 'NEW YORK'])
         ote = (c10 or c0 or {}).get('ote')      # optional: {lo, hi, mid, leg} from pdarrays.py
         k = day.isoformat()
