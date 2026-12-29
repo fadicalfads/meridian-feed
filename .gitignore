@@ -1,0 +1,11 @@
+# This repository is PUBLIC. Only the website's daily posts belong here.
+research/
+work_*/
+*.mq5
+*.mqh
+*.ex5
+*.set
+*.csv
+*.pdf
+*.zip
+LAB_NOTES*

@@ -1,0 +1,2 @@
+2026-12-21 · Thin markets, smaller asks · In holiday weeks the big money is away, so ranges shrink and false moves last longer. Ask less of price: take the first clean draw, and let a quiet day stay quiet.
+2026-12-28 · Displacement proves intent · A level being touched means little; the candle that leaves it tells the story. Wait for a strong, fast close away from the raided level, the kind that leaves a gap behind, before trusting any turn.
