@@ -84,6 +84,34 @@ def pd_arrays(day, b15, s45, s4h, sd, path_rows, pip=1e-4):
     off = {tf: f"{g['d']} {g['lo']:.5f}-{g['hi']:.5f}" for tf, (_, g) in near.items() if not any(k['tf'] == tf for k in keep)}
     return keep, off
 
+def engine_arrays(m5_path, day, b15, cut, pip=1e-4):
+    """From 31 Dec 2026: draw the levels engine's own list (xx_levels.json beside --m5), so the page, the text and the charts agree.
+    Returns None when that file is missing, for another day or stale; the older method above is then used."""
+    p = os.path.join(os.path.dirname(os.path.abspath(m5_path)), os.path.basename(m5_path)[:2].lower() + '_levels.json')
+    try:
+        L = json.load(open(p)); last = datetime.fromisoformat(L['last_bar_uk'])
+        if 'arrays' not in L or last.date() != day or abs((last - cut).total_seconds()) > 5400: return None
+    except Exception: return None
+    name = {'15m': '15m', '45m': '45m', '4h': '4H', 'D': 'Daily'}      # the timeframes the page has colours for
+    start, end = [datetime.combine(day, datetime.min.time()).replace(hour=int(x[0][:2]), minute=int(x[0][3:])) for x in (b15[0], b15[-1])]
+    lo_d = min(x[3] for x in b15); hi_d = max(x[2] for x in b15); keep, off = [], {}
+    hm = lambda t: None if t is None or t <= start else t.strftime('%H:%M')
+    for g in L['arrays']:
+        if g['tf'] not in name: continue
+        f = datetime.fromisoformat(g['formed']); t = datetime.fromisoformat(g['filled']) if g['filled'] else None
+        if f > cut or (t and t < start): continue
+        if t: t = t.replace(minute=t.minute // 15 * 15, second=0)
+        if t and t > end: t = None
+        if f > start: f = min(f.replace(minute=f.minute // 15 * 15), end)      # the 15m bar that opens as the third candle closes
+        lo, hi = (g['lo'], g['hi']) if t else g['left']                        # still open: only the part price has not traded back through
+        if lo > hi_d + 15 * pip or hi < lo_d - 15 * pip: continue
+        a = {'tf': name[g['tf']], 'd': g['d'], 'lo': lo, 'hi': hi, 'from': hm(f), 'to': hm(t)}
+        if not (a['to'] and a['from'] and a['to'] <= a['from']): keep.append(a)
+    for k, n in name.items():
+        far = [x for x in L.get('fvg', {}).get(k, []) if not any(q['tf'] == n for q in keep)]
+        if far: x = min(far, key=lambda x: min(abs(x[1] - hi_d), abs(x[2] - lo_d))); off[n] = f"{x[0]} {x[1]:.5f}-{x[2]:.5f}"
+    return keep, off
+
 def ote_of(lo_p, hi_p, down, frm, leg):
     """OTE (62-79%, 70.5% mid) of a leg. down=True: the leg fell, the OTE is the retrace up."""
     r = hi_p - lo_p
@@ -389,7 +417,7 @@ def main():
     s4h = [x for x in bucket([r for r in h1 if r[0] < cut], 240) if x[0] + timedelta(hours=4) <= cut]
     sd = [[r[0]] + r[1:] for r in read_td(A.d1)] if A.d1 else []      # daily stamps are dates; formation checked against the day
     path_rows = [[r[0], r[2], r[3]] for r in bucket(hist[-2000:], 15)] + [[day0.replace(hour=int(x[0][:2]), minute=int(x[0][3:])), x[2], x[3]] for x in b15]
-    arrays, off = pd_arrays(day, b15, s45, s4h, sd, path_rows)
+    arrays, off = engine_arrays(A.m5, day, b15, cut) or pd_arrays(day, b15, s45, s4h, sd, path_rows)
     zones = [['00:00', '07:00', '#6b95ff', 'ASIA'], ['07:00', '10:00', '#d08a4f', 'KILLZONE']]
     D = {'date': day.strftime('%A %-d %B %Y'), 'updated': A.now}
     folder = os.path.join(REPO, A.desk); os.makedirs(folder, exist_ok=True)
